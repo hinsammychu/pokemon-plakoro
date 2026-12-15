@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, user-scalable=no, initial-scale=1.0, viewport-fit=cover">
+<title>Pokémon PLAKORO 3D</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="PLAKORO">
+<link rel="icon" type="image/png" href="index.icon.png">
+<link rel="apple-touch-icon" href="index.apple-touch-icon.png">
+<link rel="manifest" href="index.manifest.json">
+<style>
+html, body, #canvas {
+  margin: 0; padding: 0; border: 0; width: 100%; height: 100%;
+}
+body {
+  color: #1c2540;
+  background: linear-gradient(160deg, #1b56b8 0%, #45a5f5 55%, #ffcb05 100%);
+  overflow: hidden;
+  touch-action: none;
+  font-family: "PingFang TC", "Hiragino Sans CNS", "Helvetica Neue", Arial, sans-serif;
+}
+#canvas { display: block; }
+#canvas:focus { outline: none; }
+#status {
+  position: absolute; inset: 0;
+  display: flex; flex-direction: column;
+  justify-content: center; align-items: center; gap: 18px;
+  background: linear-gradient(160deg, #1a4ca8 0%, #2b7be0 60%, #ffcb05 100%);
+  z-index: 10;
+}
+#status-card {
+  background: #fffdf5;
+  border: 4px solid #1c2540;
+  border-radius: 24px;
+  box-shadow: 0 8px 0 #1c2540;
+  padding: 28px 36px;
+  display: flex; flex-direction: column; align-items: center; gap: 14px;
+  max-width: 90vw;
+}
+#status-splash { max-width: 280px; height: auto; }
+#status-label { font-size: 16px; font-weight: 800; color: #1c2540; text-align: center; }
+#status-progress { width: 280px; height: 16px; accent-color: #ee4035; }
+#status-notice {
+  display: none;
+  background: #fff0f0; border: 2px solid #ee4035; border-radius: 12px;
+  color: #b01820; padding: 12px 16px; max-width: 480px; text-align: center;
+  font-size: 14px; font-weight: 700;
+}
+</style>
+</head>
+<body>
+<canvas id="canvas">您的瀏覽器不支援 WebGL2 Canvas。</canvas>
+<div id="status">
+  <div id="status-card">
+    <img id="status-splash" src="plakoro_logo.png" alt="PLAKORO">
+    <div id="status-label">正在載入 Pokémon PLAKORO 3D...</div>
+    <progress id="status-progress"></progress>
+    <div id="status-notice"></div>
+  </div>
+</div>
+
+<script>
+(function () {
+  const WASM_PARTS = ["chunks/wasm_00.bin", "chunks/wasm_01.bin", "chunks/wasm_02.bin", "chunks/wasm_03.bin", "chunks/wasm_04.bin", "chunks/wasm_05.bin", "chunks/wasm_06.bin", "chunks/wasm_07.bin", "chunks/wasm_08.bin", "chunks/wasm_09.bin"];
+  const PCK_PARTS = ["chunks/pck_00.bin", "chunks/pck_01.bin", "chunks/pck_02.bin", "chunks/pck_03.bin", "chunks/pck_04.bin"];
+  const origFetch = window.fetch.bind(window);
+  const assembled = {};
+
+  async function fetchJoined(parts, contentType) {
+    const bufs = await Promise.all(parts.map(async (p) => {
+      const res = await origFetch(p);
+      if (!res.ok) throw new Error('載入失敗: ' + p + ' (' + res.status + ')');
+      return new Uint8Array(await res.arrayBuffer());
+    }));
+    const total = bufs.reduce((s, b) => s + b.length, 0);
+    const out = new Uint8Array(total);
+    let off = 0;
+    for (const b of bufs) { out.set(b, off); off += b.length; }
+    return new Response(out, { status: 200, headers: { 'Content-Type': contentType } });
+  }
+
+  window.fetch = async function (input, init) {
+    const url = (typeof input === 'string') ? input : (input && input.url ? input.url : '');
+    if (url.endsWith('.wasm') || url.includes('index.wasm')) {
+      if (!assembled.wasm) assembled.wasm = fetchJoined(WASM_PARTS, 'application/wasm');
+      return (await assembled.wasm).clone();
+    }
+    if (url.endsWith('.pck') || url.includes('index.pck')) {
+      if (!assembled.pck) assembled.pck = fetchJoined(PCK_PARTS, 'application/octet-stream');
+      return (await assembled.pck).clone();
+    }
+    return origFetch(input, init);
+  };
+})();
+</script>
+
+<script src="index.js"></script>
+<script>
+const GODOT_CONFIG = {"args": [], "canvasResizePolicy": 2, "emscriptenPoolSize": 8, "ensureCrossOriginIsolationHeaders": false, "executable": "index", "experimentalVK": false, "fileSizes": {"index.pck": 19670728, "index.wasm": 39514754}, "focusCanvas": true, "gdextensionLibs": [], "godotPoolSize": 4, "serviceWorker": ""};
+const engine = new Engine(GODOT_CONFIG);
+(function () {
+  const statusOverlay = document.getElementById('status');
+  const statusProgress = document.getElementById('status-progress');
+  const statusNotice = document.getElementById('status-notice');
+  const statusLabel = document.getElementById('status-label');
+
+  function showError(err) {
+    console.error(err);
+    statusNotice.style.display = 'block';
+    statusNotice.textContent = (err && err.message) ? err.message : String(err);
+    statusProgress.style.display = 'none';
+  }
+
+  const missing = Engine.getMissingFeatures({ threads: false });
+  if (missing.length !== 0) {
+    showError('此瀏覽器缺少執行 WebGL2 遊戲所需的功能：' + missing.join(', '));
+    return;
+  }
+
+  engine.startGame({
+    onProgress: function (current, total) {
+      if (current > 0 && total > 0) {
+        statusProgress.value = current;
+        statusProgress.max = total;
+        const pct = Math.min(100, Math.round(current / total * 100));
+        statusLabel.textContent = '正在載入 Pokémon PLAKORO 3D... ' + pct + '%';
+      }
+    }
+  }).then(() => {
+    statusOverlay.remove();
+  }, showError);
+})();
+</script>
+</body>
+</html>
