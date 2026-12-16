@@ -55,7 +55,7 @@ body {
 <script>
 (function () {
   const WASM_PARTS = ["chunks/wasm_00.bin", "chunks/wasm_01.bin", "chunks/wasm_02.bin", "chunks/wasm_03.bin", "chunks/wasm_04.bin", "chunks/wasm_05.bin", "chunks/wasm_06.bin", "chunks/wasm_07.bin", "chunks/wasm_08.bin", "chunks/wasm_09.bin", "chunks/wasm_10.bin", "chunks/wasm_11.bin", "chunks/wasm_12.bin", "chunks/wasm_13.bin", "chunks/wasm_14.bin", "chunks/wasm_15.bin", "chunks/wasm_16.bin", "chunks/wasm_17.bin", "chunks/wasm_18.bin", "chunks/wasm_19.bin", "chunks/wasm_20.bin", "chunks/wasm_21.bin"];
-  const PCK_PARTS = ["chunks/pck_00.bin", "chunks/pck_01.bin", "chunks/pck_02.bin", "chunks/pck_03.bin", "chunks/pck_04.bin", "chunks/pck_05.bin", "chunks/pck_06.bin", "chunks/pck_07.bin", "chunks/pck_08.bin", "chunks/pck_09.bin", "chunks/pck_10.bin", "chunks/pck_11.bin", "chunks/pck_12.bin", "chunks/pck_13.bin", "chunks/pck_14.bin", "chunks/pck_15.bin", "chunks/pck_16.bin", "chunks/pck_17.bin", "chunks/pck_18.bin", "chunks/pck_19.bin", "chunks/pck_20.bin", "chunks/pck_21.bin", "chunks/pck_22.bin", "chunks/pck_23.bin", "chunks/pck_24.bin", "chunks/pck_25.bin", "chunks/pck_26.bin", "chunks/pck_27.bin", "chunks/pck_28.bin", "chunks/pck_29.bin", "chunks/pck_30.bin", "chunks/pck_31.bin", "chunks/pck_32.bin", "chunks/pck_33.bin", "chunks/pck_34.bin", "chunks/pck_35.bin", "chunks/pck_36.bin", "chunks/pck_37.bin", "chunks/pck_38.bin", "chunks/pck_39.bin", "chunks/pck_40.bin"];
+  const PCK_PARTS = ["chunks/pck_00.bin", "chunks/pck_01.bin", "chunks/pck_02.bin", "chunks/pck_03.bin", "chunks/pck_04.bin", "chunks/pck_05.bin", "chunks/pck_06.bin", "chunks/pck_07.bin", "chunks/pck_08.bin", "chunks/pck_09.bin", "chunks/pck_10.bin", "chunks/pck_11.bin", "chunks/pck_12.bin", "chunks/pck_13.bin", "chunks/pck_14.bin", "chunks/pck_15.bin", "chunks/pck_16.bin", "chunks/pck_17.bin", "chunks/pck_18.bin", "chunks/pck_19.bin", "chunks/pck_20.bin", "chunks/pck_21.bin", "chunks/pck_22.bin", "chunks/pck_23.bin", "chunks/pck_24.bin", "chunks/pck_25.bin", "chunks/pck_26.bin", "chunks/pck_27.bin", "chunks/pck_28.bin", "chunks/pck_29.bin", "chunks/pck_30.bin", "chunks/pck_31.bin", "chunks/pck_32.bin", "chunks/pck_33.bin", "chunks/pck_34.bin", "chunks/pck_35.bin", "chunks/pck_36.bin", "chunks/pck_37.bin", "chunks/pck_38.bin"];
   const origFetch = window.fetch.bind(window);
   const assembled = {};
 
@@ -91,7 +91,7 @@ body {
 
 <script src="index.js"></script>
 <script>
-const GODOT_CONFIG = {"args": [], "canvasResizePolicy": 2, "emscriptenPoolSize": 8, "ensureCrossOriginIsolationHeaders": false, "executable": "index", "experimentalVK": false, "fileSizes": {"index.pck": 18928872, "index.wasm": 39514754}, "focusCanvas": true, "gdextensionLibs": [], "godotPoolSize": 4, "serviceWorker": ""};
+const GODOT_CONFIG = {"args": [], "canvasResizePolicy": 2, "emscriptenPoolSize": 8, "ensureCrossOriginIsolationHeaders": false, "executable": "index", "experimentalVK": false, "fileSizes": {"index.pck": 18059480, "index.wasm": 39514754}, "focusCanvas": true, "gdextensionLibs": [], "godotPoolSize": 4, "serviceWorker": ""};
 const engine = new Engine(GODOT_CONFIG);
 (function () {
   const statusOverlay = document.getElementById('status');
