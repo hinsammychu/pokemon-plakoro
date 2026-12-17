@@ -1,0 +1,668 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+<title>Pokémon PLAKORO — Three.js《朱／紫》GLSL 3D 角色骰模型圖鑑</title>
+<style>
+  :root {
+    --gold: #ffcb05;
+    --ink: #172038;
+    --cream: #fbf6e8;
+    --red: #e33545;
+    --blue: #1e74d8;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; }
+  body {
+    font-family: "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", system-ui, sans-serif;
+    background: radial-gradient(circle at 58% 38%, #243b6b 0%, #0f182e 70%, #090e1c 100%);
+    color: #fff;
+    height: 100vh;
+    width: 100vw;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+  }
+  header {
+    background: var(--gold);
+    color: var(--ink);
+    border-bottom: 4px solid var(--ink);
+    padding: 8px 16px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    z-index: 20;
+    box-shadow: 0 6px 20px rgba(0,0,0,0.35);
+  }
+  .brand { display: flex; align-items: center; gap: 12px; }
+  .brand-badge {
+    background: var(--red);
+    color: #fff;
+    font-weight: 900;
+    font-size: 15px;
+    padding: 5px 12px;
+    border-radius: 999px;
+    border: 2.5px solid var(--ink);
+  }
+  .brand h1 { font-size: 20px; font-weight: 900; letter-spacing: 0.3px; }
+  .brand span { font-size: 13px; font-weight: 700; color: #2d3a5e; }
+  .hdr-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  button, a.btn-link {
+    cursor: pointer;
+    font-family: inherit;
+    font-weight: 800;
+    font-size: 14px;
+    padding: 7px 14px;
+    border-radius: 12px;
+    border: 2.5px solid var(--ink);
+    background: #fff;
+    color: var(--ink);
+    text-decoration: none;
+    transition: transform 0.12s ease, box-shadow 0.12s ease, background 0.15s;
+    box-shadow: 0 3px 0 var(--ink);
+  }
+  button:hover, a.btn-link:hover { transform: translateY(-1px); }
+  button:active { transform: translateY(1px); box-shadow: 0 1px 0 var(--ink); }
+  button.active { background: var(--blue); color: #fff; }
+  button.cta-roll { background: var(--red); color: #fff; font-size: 15px; padding: 8px 16px; }
+  a.btn-play { background: #26a64b; color: #fff; }
+
+  .workspace { flex: 1; display: flex; min-height: 0; position: relative; }
+  .sidebar {
+    width: 330px;
+    background: rgba(251, 246, 232, 0.96);
+    color: var(--ink);
+    border-right: 4px solid var(--ink);
+    display: flex;
+    flex-direction: column;
+    z-index: 10;
+  }
+  .sidebar-hdr {
+    padding: 10px 12px;
+    border-bottom: 2.5px solid rgba(23,32,56,0.16);
+    font-weight: 900;
+    font-size: 15px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .roster-grid {
+    flex: 1;
+    overflow-y: auto;
+    padding: 10px;
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 8px;
+  }
+  .poke-btn {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+    padding: 9px 10px;
+    border-radius: 12px;
+    background: #fff;
+    border: 2.5px solid #cbd3e3;
+    box-shadow: 0 2px 0 #cbd3e3;
+    text-align: left;
+  }
+  .poke-btn.selected {
+    border-color: var(--red);
+    background: #fff5d6;
+    box-shadow: 0 3px 0 var(--ink);
+  }
+  .poke-btn .row1 { width: 100%; display: flex; justify-content: space-between; align-items: center; }
+  .poke-btn .pname { font-size: 15px; font-weight: 900; color: var(--ink); }
+  .type-pill {
+    font-size: 11px;
+    font-weight: 900;
+    color: #fff;
+    padding: 1px 7px;
+    border-radius: 999px;
+  }
+  .poke-btn .pmeta { font-size: 11px; font-weight: 700; color: #566385; }
+
+  .stage-wrap { flex: 1; position: relative; min-width: 0; }
+  #three-canvas { width: 100%; height: 100%; display: block; }
+
+  .hud-card {
+    position: absolute;
+    top: 14px;
+    left: 14px;
+    background: rgba(15, 23, 44, 0.84);
+    backdrop-filter: blur(10px);
+    border: 2.5px solid rgba(255, 203, 5, 0.75);
+    border-radius: 16px;
+    padding: 12px 16px;
+    max-width: 390px;
+    pointer-events: none;
+    box-shadow: 0 10px 28px rgba(0,0,0,0.45);
+  }
+  .hud-title { display: flex; align-items: center; gap: 9px; margin-bottom: 6px; }
+  .hud-title h2 { font-size: 24px; font-weight: 900; color: var(--gold); }
+  .hud-stats {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 5px 14px;
+    font-size: 13px;
+    font-weight: 700;
+    color: #dbe6ff;
+  }
+  .hud-stats b { color: #fff; }
+  .posture-toast {
+    position: absolute;
+    bottom: 20px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: var(--gold);
+    color: var(--ink);
+    border: 3px solid var(--ink);
+    border-radius: 999px;
+    padding: 8px 22px;
+    font-weight: 900;
+    font-size: 17px;
+    box-shadow: 0 6px 20px rgba(0,0,0,0.45);
+    pointer-events: none;
+    transition: opacity 0.25s;
+  }
+  .ctrl-dock {
+    position: absolute;
+    top: 14px;
+    right: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    align-items: flex-end;
+  }
+  @media (max-width: 820px) {
+    .workspace { flex-direction: column-reverse; }
+    .sidebar { width: 100%; height: 36vh; border-right: none; border-top: 4px solid var(--ink); }
+    .roster-grid { grid-template-columns: repeat(3, 1fr); }
+  }
+</style>
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+  }
+}
+</script>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <span class="brand-badge">Three.js × GLSL Shader</span>
+    <div>
+      <h1>寶可夢 PLAKORO — 3D 角色骰精細模型檢視器</h1>
+      <span>Blender 8,000～15,000 三角面 ＋ 1024×1024 壓縮 UV 貼圖 ＋《朱／紫》Toon-PBR 著色器</span>
+    </div>
+  </div>
+  <div class="hdr-actions">
+    <button class="cta-roll" id="btn-roll">🎲 擲出角色骰！</button>
+    <button id="btn-spin" class="active">🔄 自動旋轉</button>
+    <a class="btn-link btn-play" id="link-back" href="./index.html">⚔️ 返回對戰遊戲</a>
+  </div>
+</header>
+
+<div class="workspace">
+  <aside class="sidebar">
+    <div class="sidebar-hdr">
+      <span>全 29 隻實體造型角色骰</span>
+      <span style="font-size:12px;color:#526080;">塗裝上色版</span>
+    </div>
+    <div class="roster-grid" id="roster-grid"></div>
+  </aside>
+
+  <main class="stage-wrap" id="stage-wrap">
+    <canvas id="three-canvas"></canvas>
+    <div class="hud-card">
+      <div class="hud-title">
+        <h2 id="hud-name">皮卡丘</h2>
+        <span class="type-pill" id="hud-type" style="background:#f5be00;">雷屬性</span>
+      </div>
+      <div class="hud-stats">
+        <div>三角面數：<b id="hud-tris">--</b></div>
+        <div>頂點數量：<b id="hud-verts">--</b></div>
+        <div>貼圖規格：<b id="hud-tex">1024×1024 JPEG</b></div>
+        <div>檔案大小：<b id="hud-kb">-- KB</b></div>
+        <div style="grid-column:span 2;">微表面材質：<b id="hud-surf">柔順絨毛肌膚</b></div>
+      </div>
+    </div>
+
+    <div class="ctrl-dock">
+      <button id="mode-sv" class="active">✨《朱／紫》Toon-PBR + 輪廓線</button>
+      <button id="mode-unlit">🎨 純 1024×1024 壓縮貼圖</button>
+      <button id="mode-wire">📐 8k-15k 三角面網格線</button>
+    </div>
+
+    <div class="posture-toast" id="posture-toast">拖曳可 360° 旋轉檢視・滾輪縮放細節・點擊「擲出角色骰」測試六面姿態</div>
+  </main>
+</div>
+
+<script>
+window.POKE_MANIFEST = [{"idx": 0, "name": "妙蛙種子", "type": "草", "type_color": "#2fa84c", "hp": 120, "dice": 3, "mold_hex": "#44b855", "surf_kind": 1, "surf_label": "兩棲鱗皮與植物球莖", "kb": 378, "url": "./models/poke_00.glb?v=378"}, {"idx": 1, "name": "小火龍", "type": "火", "type_color": "#e23648", "hp": 120, "dice": 3, "mold_hex": "#ee4436", "surf_kind": 1, "surf_label": "細緻蜥蜴鱗皮", "kb": 367, "url": "./models/poke_01.glb?v=367"}, {"idx": 2, "name": "傑尼龜", "type": "水", "type_color": "#1e7ce0", "hp": 120, "dice": 3, "mold_hex": "#2b8ce0", "surf_kind": 1, "surf_label": "水龜肌理與六角甲殼", "kb": 391, "url": "./models/poke_02.glb?v=391"}, {"idx": 3, "name": "皮卡丘", "type": "雷", "type_color": "#f5be00", "hp": 120, "dice": 3, "mold_hex": "#ffd014", "surf_kind": 0, "surf_label": "柔順絨毛肌膚", "kb": 378, "url": "./models/poke_03.glb?v=378"}, {"idx": 4, "name": "伊布", "type": "無", "type_color": "#9a948c", "hp": 120, "dice": 3, "mold_hex": "#c88c52", "surf_kind": 0, "surf_label": "蓬鬆狐狸絨毛", "kb": 384, "url": "./models/poke_04.glb?v=384"}, {"idx": 5, "name": "夢幻", "type": "超", "type_color": "#cf429a", "hp": 120, "dice": 3, "mold_hex": "#f58ab8", "surf_kind": 0, "surf_label": "絲滑絨毛肌膚", "kb": 363, "url": "./models/poke_05.glb?v=363"}, {"idx": 6, "name": "臭泥", "type": "惡", "type_color": "#196e7d", "hp": 120, "dice": 3, "mold_hex": "#8648a8", "surf_kind": 5, "surf_label": "高光澤有機污泥", "kb": 354, "url": "./models/poke_06.glb?v=354"}, {"idx": 7, "name": "大岩蛇", "type": "格", "type_color": "#e87420", "hp": 120, "dice": 3, "mold_hex": "#8f8c86", "surf_kind": 5, "surf_label": "粗獷礦岩結晶", "kb": 377, "url": "./models/poke_07.glb?v=377"}, {"idx": 8, "name": "凱羅斯", "type": "草", "type_color": "#2fa84c", "hp": 120, "dice": 3, "mold_hex": "#c69258", "surf_kind": 1, "surf_label": "甲蟲幾丁質外骨骼", "kb": 389, "url": "./models/poke_08.glb?v=389"}, {"idx": 9, "name": "急凍鳥", "type": "水", "type_color": "#1e7ce0", "hp": 120, "dice": 3, "mold_hex": "#46a8e8", "surf_kind": 3, "surf_label": "冰晶層疊羽翼", "kb": 365, "url": "./models/poke_09.glb?v=365"}, {"idx": 10, "name": "閃電鳥", "type": "雷", "type_color": "#f5be00", "hp": 120, "dice": 3, "mold_hex": "#f5c414", "surf_kind": 3, "surf_label": "雷電銳利羽翼", "kb": 390, "url": "./models/poke_10.glb?v=390"}, {"idx": 11, "name": "火焰鳥", "type": "火", "type_color": "#e23648", "hp": 120, "dice": 3, "mold_hex": "#f25828", "surf_kind": 3, "surf_label": "烈焰流光羽翼", "kb": 346, "url": "./models/poke_11.glb?v=346"}, {"idx": 12, "name": "耿鬼", "type": "惡", "type_color": "#196e7d", "hp": 120, "dice": 3, "mold_hex": "#5c3c8c", "surf_kind": 0, "surf_label": "暗影柔霧表面", "kb": 345, "url": "./models/poke_12.glb?v=345"}, {"idx": 13, "name": "巨金怪", "type": "鋼", "type_color": "#7d8ea6", "hp": 120, "dice": 3, "mold_hex": "#5882b8", "surf_kind": 2, "surf_label": "拉絲鋼鐵裝甲", "kb": 405, "url": "./models/poke_13.glb?v=405"}, {"idx": 14, "name": "路卡利歐", "type": "格", "type_color": "#e87420", "hp": 120, "dice": 3, "mold_hex": "#2e74c8", "surf_kind": 0, "surf_label": "短絨毛與鋼刺", "kb": 398, "url": "./models/poke_14.glb?v=398"}, {"idx": 15, "name": "七夕青鳥", "type": "飛", "type_color": "#4eb8f0", "hp": 120, "dice": 3, "mold_hex": "#64bef0", "surf_kind": 3, "surf_label": "蓬鬆棉花雲羽", "kb": 367, "url": "./models/poke_15.glb?v=367"}, {"idx": 16, "name": "快龍", "type": "龍", "type_color": "#8a7628", "hp": 120, "dice": 3, "mold_hex": "#f09436", "surf_kind": 1, "surf_label": "柔滑海龍鱗皮", "kb": 389, "url": "./models/poke_16.glb?v=389"}, {"idx": 17, "name": "甲賀忍蛙", "type": "水", "type_color": "#1e7ce0", "hp": 120, "dice": 3, "mold_hex": "#2458a8", "surf_kind": 1, "surf_label": "流線忍蛙肌膚", "kb": 408, "url": "./models/poke_17.glb?v=408"}, {"idx": 18, "name": "小鍛匠", "type": "超", "type_color": "#cf429a", "hp": 120, "dice": 3, "mold_hex": "#f082b4", "surf_kind": 0, "surf_label": "柔霧肌膚與鍛鐵", "kb": 352, "url": "./models/poke_18.glb?v=352"}, {"idx": 19, "name": "勾魂眼", "type": "惡", "type_color": "#196e7d", "hp": 120, "dice": 3, "mold_hex": "#68489c", "surf_kind": 0, "surf_label": "暗紫肌理與晶石", "kb": 360, "url": "./models/poke_19.glb?v=360"}, {"idx": 20, "name": "波士可多拉", "type": "鋼", "type_color": "#7d8ea6", "hp": 120, "dice": 3, "mold_hex": "#7c8a9e", "surf_kind": 2, "surf_label": "重裝白鋼頭盔與黑鐵甲", "kb": 395, "url": "./models/poke_20.glb?v=395"}, {"idx": 21, "name": "烈空坐", "type": "龍", "type_color": "#8a7628", "hp": 120, "dice": 3, "mold_hex": "#2c9c56", "surf_kind": 1, "surf_label": "天空龍翡翠鱗片", "kb": 403, "url": "./models/poke_21.glb?v=403"}, {"idx": 22, "name": "吉利蛋", "type": "無", "type_color": "#9a948c", "hp": 120, "dice": 3, "mold_hex": "#f7a4be", "surf_kind": 0, "surf_label": "柔嫩粉紅蛋肌", "kb": 357, "url": "./models/poke_22.glb?v=357"}, {"idx": 23, "name": "妙蛙草", "type": "草", "type_color": "#2fa84c", "hp": 150, "dice": 4, "mold_hex": "#3aa862", "surf_kind": 1, "surf_label": "兩棲鱗皮與花苞", "kb": 389, "url": "./models/poke_23.glb?v=389"}, {"idx": 24, "name": "妙蛙花", "type": "草", "type_color": "#2fa84c", "hp": 180, "dice": 5, "mold_hex": "#2d9957", "surf_kind": 1, "surf_label": "厚重蟾蜍肌理與大王花", "kb": 404, "url": "./models/poke_24.glb?v=404"}, {"idx": 25, "name": "火恐龍", "type": "火", "type_color": "#e23648", "hp": 150, "dice": 4, "mold_hex": "#d93228", "surf_kind": 1, "surf_label": "角質恐龍鱗皮", "kb": 370, "url": "./models/poke_25.glb?v=370"}, {"idx": 26, "name": "噴火龍", "type": "火", "type_color": "#e23648", "hp": 180, "dice": 5, "mold_hex": "#ef5b25", "surf_kind": 1, "surf_label": "飛龍鱗片與翼膜", "kb": 414, "url": "./models/poke_26.glb?v=414"}, {"idx": 27, "name": "卡咪龜", "type": "水", "type_color": "#1e7ce0", "hp": 150, "dice": 4, "mold_hex": "#2a6fd8", "surf_kind": 1, "surf_label": "水龜肌理與羽耳", "kb": 398, "url": "./models/poke_27.glb?v=398"}, {"idx": 28, "name": "水箭龜", "type": "水", "type_color": "#1e7ce0", "hp": 180, "dice": 5, "mold_hex": "#1f56b5", "surf_kind": 1, "surf_label": "重裝龜甲與拉絲鋼砲", "kb": 434, "url": "./models/poke_28.glb?v=434"}];
+window.EMBEDDED_GLBS = null;
+</script>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+
+if (window.location.protocol === 'file:') {
+  document.getElementById('link-back').href = './PokemonPlakoro.html';
+}
+
+const canvas = document.getElementById('three-canvas');
+const stageWrap = document.getElementById('stage-wrap');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.06;
+
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(34, 1, 0.1, 60);
+camera.position.set(0.0, 1.35, 3.15);
+
+const controls = new OrbitControls(camera, canvas);
+controls.enableDamping = true;
+controls.dampingFactor = 0.07;
+controls.target.set(0, 0.08, 0);
+controls.minDistance = 1.35;
+controls.maxDistance = 6.5;
+
+// Stylized PLAKORO Pedestal Tray & Soft Contact Shadow
+const pedGroup = new THREE.Group();
+pedGroup.position.y = -0.60;
+scene.add(pedGroup);
+
+const ringGeo = new THREE.CylinderGeometry(1.08, 1.18, 0.12, 48);
+const ringMat = new THREE.MeshStandardMaterial({ color: 0x162447, roughness: 0.42, metalness: 0.25 });
+const baseDisc = new THREE.Mesh(ringGeo, ringMat);
+pedGroup.add(baseDisc);
+
+const goldTrim = new THREE.Mesh(
+  new THREE.TorusGeometry(1.09, 0.035, 16, 64),
+  new THREE.MeshStandardMaterial({ color: 0xffcb05, roughness: 0.28, metalness: 0.65 })
+);
+goldTrim.rotation.x = Math.PI * 0.5;
+goldTrim.position.y = 0.055;
+pedGroup.add(goldTrim);
+
+const shadowDisc = new THREE.Mesh(
+  new THREE.CircleGeometry(0.62, 36),
+  new THREE.MeshBasicMaterial({ color: 0x070c1a, transparent: true, opacity: 0.42 })
+);
+shadowDisc.rotation.x = -Math.PI * 0.5;
+shadowDisc.position.y = 0.064;
+pedGroup.add(shadowDisc);
+
+// Studio Lighting (for pedestal & fallback)
+scene.add(new THREE.AmbientLight(0xdce8ff, 0.85));
+const keyDir = new THREE.DirectionalLight(0xfff6e5, 2.0);
+keyDir.position.set(2.6, 4.2, 3.4);
+scene.add(keyDir);
+
+// ── CUSTOM《寶可夢 朱／紫》GLSL TOON-PBR + MICRO-NORMAL SHADER ───────────────
+const SV_VERT = /* glsl */`
+  varying vec2 vUv;
+  varying vec3 vObjPos;
+  varying vec3 vWorldNormal;
+  varying vec3 vWorldPos;
+  void main() {
+    vUv = uv;
+    vObjPos = position;
+    vec4 wp = modelMatrix * vec4(position, 1.0);
+    vWorldPos = wp.xyz;
+    vWorldNormal = normalize(mat3(modelMatrix) * normal);
+    gl_Position = projectionMatrix * viewMatrix * wp;
+  }
+`;
+
+const SV_FRAG = /* glsl */`
+  uniform sampler2D uMap;
+  uniform bool uHasMap;
+  uniform vec3 uBaseColor;
+  uniform int uSurfaceKind;
+  uniform float uMetallic;
+  uniform float uRoughness;
+  uniform float uEmissive;
+  uniform int uRenderMode; // 0 = Scarlet/Violet Toon-PBR, 1 = Pure Unlit UV Texture
+
+  varying vec2 vUv;
+  varying vec3 vObjPos;
+  varying vec3 vWorldNormal;
+  varying vec3 vWorldPos;
+
+  float surfaceHeight(vec3 p, int kind) {
+    if (kind == 0) {
+      float f1 = sin(p.x * 85.0 + sin(p.y * 32.0) * 1.4) * cos(p.z * 85.0 + sin(p.y * 28.0) * 1.4);
+      float f2 = sin((p.x + p.z) * 125.0 - p.y * 48.0) * 0.4;
+      return (f1 + f2) * 0.24;
+    } else if (kind == 1) {
+      vec3 q = p * 34.0;
+      float row = floor(q.y);
+      float shift = mod(row, 2.0) * 1.5708;
+      float sx = cos(q.x * 2.0 + shift) * cos(q.z * 2.0 + shift);
+      return clamp(sx * 0.55 - (fract(q.y) - 0.5) * 0.35, -1.0, 1.0) * 0.38;
+    } else if (kind == 2) {
+      return (sin((p.x + p.z) * 155.0) * 0.5 + sin(p.y * 190.0) * 0.25) * 0.30;
+    } else if (kind == 3) {
+      return (sin((abs(p.x) * 1.3 + p.y) * 72.0 + p.z * 42.0) * 0.5 + cos(p.z * 82.0 - p.y * 38.0) * 0.3) * 0.28;
+    } else if (kind == 5) {
+      return (sin(p.x * 26.0) * cos(p.y * 28.0) * sin(p.z * 25.0)) * 0.55;
+    }
+    return 0.0;
+  }
+
+  void main() {
+    vec3 albedo = uBaseColor;
+    if (uHasMap) {
+      vec4 texel = texture2D(uMap, vUv);
+      albedo *= texel.rgb;
+    }
+    if (uRenderMode == 1) {
+      gl_FragColor = vec4(albedo, 1.0);
+      #include <colorspace_fragment>
+      return;
+    }
+
+    // Subtle procedural 3D micro-surface normal perturbation
+    vec3 N = normalize(vWorldNormal);
+    float eps = 0.006;
+    float h0 = surfaceHeight(vObjPos, uSurfaceKind);
+    vec3 grad = vec3(
+      surfaceHeight(vObjPos + vec3(eps, 0.0, 0.0), uSurfaceKind) - h0,
+      surfaceHeight(vObjPos + vec3(0.0, eps, 0.0), uSurfaceKind) - h0,
+      surfaceHeight(vObjPos + vec3(0.0, 0.0, eps), uSurfaceKind) - h0
+    ) / eps;
+    grad -= N * dot(grad, N);
+    N = normalize(N - grad * 0.00075);
+
+    vec3 V = normalize(cameraPosition - vWorldPos);
+    vec3 L1 = normalize(vec3(0.55, 0.72, 0.62));  // Warm Sun Key
+    vec3 L2 = normalize(vec3(-0.65, 0.35, -0.45)); // Cool Fill
+
+    // Scarlet/Violet 2-tier Half-Lambert + Warm Subsurface Wrap + Cool-Indigo Shadow Tint
+    float ndl = dot(N, L1);
+    float wrap = (uMetallic > 0.5) ? 0.08 : 0.28;
+    float lit = smoothstep(-wrap, 0.38, ndl);
+    float core = smoothstep(-0.55, 0.10, ndl);
+    float ramp = mix(0.46, 1.05, lit * 0.72 + core * 0.28);
+
+    vec3 shadowTint = albedo * vec3(0.60, 0.55, 0.74);
+    float sssBand = max(0.0, 1.0 - abs(ndl + 0.04) * 2.4) * wrap * (1.0 - uMetallic);
+    vec3 sssCol = albedo * vec3(1.16, 0.76, 0.66) * sssBand * 0.22;
+
+    float fill = max(dot(N, L2), 0.0) * 0.16;
+    vec3 color = mix(shadowTint, albedo, clamp(ramp + fill, 0.0, 1.12)) + sssCol;
+
+    // Specular: velvety soft on organic skin/fur, gleaming on steel armor & gems!
+    vec3 H = normalize(L1 + V);
+    float ndh = max(dot(N, H), 0.0);
+    float specPow = (uMetallic > 0.5) ? 72.0 : ((uEmissive > 0.2) ? 110.0 : 16.0);
+    float specAmp = (uMetallic > 0.5) ? 0.56 : ((uEmissive > 0.2) ? 0.50 : 0.045);
+    vec3 specTint = mix(vec3(1.0), albedo * 1.2, uMetallic * 0.8);
+    color += pow(ndh, specPow) * specAmp * specTint * smoothstep(-0.05, 0.20, ndl);
+
+    // Champions / Scarlet-Violet Fresnel Sky Rim Light
+    float ndv = clamp(dot(N, V), 0.0, 1.0);
+    float fres = pow(1.0 - ndv, 3.4);
+    float skyMask = clamp(N.y * 0.55 + 0.55, 0.18, 1.0);
+    vec3 rimCol = mix(albedo * 1.25, vec3(0.88, 0.95, 1.0), 0.52) * fres * 0.34 * skyMask;
+    color += rimCol + albedo * (uEmissive * 0.42);
+
+    gl_FragColor = vec4(color, 1.0);
+    #include <tonemapping_fragment>
+    #include <colorspace_fragment>
+  }
+`;
+
+const OUTLINE_VERT = /* glsl */`
+  uniform float uWidth;
+  void main() {
+    vec3 extruded = position + normalize(normal) * uWidth;
+    gl_Position = projectionMatrix * modelViewMatrix * vec4(extruded, 1.0);
+  }
+`;
+const OUTLINE_FRAG = /* glsl */`
+  uniform vec3 uColor;
+  void main() {
+    gl_FragColor = vec4(uColor, 1.0);
+    #include <colorspace_fragment>
+  }
+`;
+
+const loader = new GLTFLoader();
+const modelCache = new Map();
+let currentPivot = null;
+let currentIndex = 3; // Default to Pikachu!
+let autoSpin = true;
+let renderMode = 0; // 0=SV, 1=Unlit, 2=Wireframe
+let svUniformsList = [];
+let outlineMeshes = [];
+let wireMeshes = [];
+let rollAnim = null;
+
+const POSTURES = [
+  { name: '站立（正面朝上）', rot: [0, 0, 0] },
+  { name: '倒立（頭下腳上）', rot: [Math.PI, 0, 0] },
+  { name: '仰躺（腹部朝天）', rot: [-Math.PI * 0.5, 0, 0] },
+  { name: '趴臥（背部朝天）', rot: [Math.PI * 0.5, 0, 0] },
+  { name: '橫躺（左側朝上）', rot: [0, 0, Math.PI * 0.5] },
+  { name: '橫躺（右側朝上）', rot: [0, 0, -Math.PI * 0.5] },
+];
+
+function parseGlbFromSource(item) {
+  return new Promise((resolve, reject) => {
+    const b64 = window.EMBEDDED_GLBS && window.EMBEDDED_GLBS[item.idx];
+    if (b64) {
+      const bin = atob(b64);
+      const bytes = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      loader.parse(bytes.buffer, '', resolve, reject);
+    } else {
+      loader.load(item.url, resolve, undefined, reject);
+    }
+  });
+}
+
+async function selectPokemon(idx) {
+  currentIndex = idx;
+  document.querySelectorAll('.poke-btn').forEach((b, i) => b.classList.toggle('selected', i === idx));
+  const item = window.POKE_MANIFEST[idx];
+  document.getElementById('hud-name').textContent = item.name;
+  const tp = document.getElementById('hud-type');
+  tp.textContent = item.type + '屬性';
+  tp.style.background = item.type_color;
+  document.getElementById('hud-kb').textContent = item.kb + ' KB';
+  document.getElementById('hud-surf').textContent = item.surf_label;
+
+  let gltf = modelCache.get(idx);
+  if (!gltf) {
+    gltf = await parseGlbFromSource(item);
+    modelCache.set(idx, gltf);
+  }
+  if (currentIndex !== idx) return;
+
+  if (currentPivot) scene.remove(currentPivot);
+  svUniformsList = [];
+  outlineMeshes = [];
+  wireMeshes = [];
+
+  const pivot = new THREE.Group();
+  const root = gltf.scene.clone(true);
+  let totalTris = 0;
+  let totalVerts = 0;
+
+  const outlineHex = new THREE.Color(item.mold_hex).multiplyScalar(0.24);
+
+  root.traverse((child) => {
+    if (!child.isMesh) return;
+    const geo = child.geometry;
+    totalVerts += geo.attributes.position.count;
+    totalTris += geo.index ? (geo.index.count / 3) : (geo.attributes.position.count / 3);
+
+    const origMat = child.material;
+    const mapTex = origMat && origMat.map ? origMat.map : null;
+    if (mapTex) mapTex.colorSpace = THREE.SRGBColorSpace;
+    const metal = origMat && typeof origMat.metalness === 'number' ? origMat.metalness : 0.02;
+    const rough = origMat && typeof origMat.roughness === 'number' ? origMat.roughness : 0.52;
+    const emissive = (origMat && origMat.emissiveIntensity > 0.1 && (origMat.emissive.r + origMat.emissive.g + origMat.emissive.b) > 0.05) ? origMat.emissiveIntensity : 0.0;
+    const skind = (metal > 0.5) ? 2 : item.surf_kind;
+
+    const uniforms = {
+      uMap: { value: mapTex },
+      uHasMap: { value: Boolean(mapTex) },
+      uBaseColor: { value: origMat && origMat.color ? origMat.color.clone() : new THREE.Color(0xffffff) },
+      uSurfaceKind: { value: skind },
+      uMetallic: { value: metal },
+      uRoughness: { value: rough },
+      uEmissive: { value: emissive },
+      uRenderMode: { value: renderMode === 1 ? 1 : 0 },
+    };
+    svUniformsList.push(uniforms);
+
+    child.material = new THREE.ShaderMaterial({
+      vertexShader: SV_VERT,
+      fragmentShader: SV_FRAG,
+      uniforms,
+    });
+
+    // Colored Inverted-Hull BackSide Outline Pass
+    const outMesh = new THREE.Mesh(geo, new THREE.ShaderMaterial({
+      vertexShader: OUTLINE_VERT,
+      fragmentShader: OUTLINE_FRAG,
+      uniforms: {
+        uWidth: { value: 0.0062 },
+        uColor: { value: outlineHex },
+      },
+      side: THREE.BackSide,
+    }));
+    outMesh.visible = (renderMode === 0);
+    child.add(outMesh);
+    outlineMeshes.push(outMesh);
+
+    // Optional 8k-15k Triangle Wireframe Overlay
+    const wireMesh = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({
+      color: 0x00f0ff,
+      wireframe: true,
+      transparent: true,
+      opacity: 0.34,
+    }));
+    wireMesh.visible = (renderMode === 2);
+    child.add(wireMesh);
+    wireMeshes.push(wireMesh);
+  });
+
+  // Scale figurine neatly onto pedestal
+  root.scale.setScalar(1.05);
+  pivot.add(root);
+  scene.add(pivot);
+  currentPivot = pivot;
+  rollAnim = null;
+
+  document.getElementById('hud-tris').textContent = Math.round(totalTris).toLocaleString() + ' tris';
+  document.getElementById('hud-verts').textContent = Math.round(totalVerts).toLocaleString();
+}
+
+function setRenderMode(m) {
+  renderMode = m;
+  document.getElementById('mode-sv').classList.toggle('active', m === 0);
+  document.getElementById('mode-unlit').classList.toggle('active', m === 1);
+  document.getElementById('mode-wire').classList.toggle('active', m === 2);
+  svUniformsList.forEach((u) => { u.uRenderMode.value = (m === 1 ? 1 : 0); });
+  outlineMeshes.forEach((o) => { o.visible = (m === 0); });
+  wireMeshes.forEach((w) => { w.visible = (m === 2); });
+}
+
+document.getElementById('mode-sv').onclick = () => setRenderMode(0);
+document.getElementById('mode-unlit').onclick = () => setRenderMode(1);
+document.getElementById('mode-wire').onclick = () => setRenderMode(2);
+
+document.getElementById('btn-spin').onclick = (e) => {
+  autoSpin = !autoSpin;
+  e.currentTarget.classList.toggle('active', autoSpin);
+};
+
+document.getElementById('btn-roll').onclick = () => {
+  if (!currentPivot) return;
+  const pick = POSTURES[Math.floor(Math.random() * POSTURES.length)];
+  rollAnim = {
+    t: 0,
+    dur: 0.95,
+    startRot: currentPivot.rotation.clone(),
+    targetRot: new THREE.Euler(pick.rot[0] + Math.PI * 4, pick.rot[1] + Math.PI * 2, pick.rot[2] + Math.PI * 2),
+    finalRot: new THREE.Euler(pick.rot[0], pick.rot[1], pick.rot[2]),
+    label: pick.name,
+  };
+  document.getElementById('posture-toast').textContent = '🎲 角色骰翻滾中…';
+};
+
+// Build 29 Pokémon Roster Sidebar
+const grid = document.getElementById('roster-grid');
+window.POKE_MANIFEST.forEach((item, idx) => {
+  const btn = document.createElement('button');
+  btn.className = 'poke-btn' + (idx === currentIndex ? ' selected' : '');
+  btn.innerHTML = `
+    <div class="row1">
+      <span class="pname">${item.name}</span>
+      <span class="type-pill" style="background:${item.type_color}">${item.type}</span>
+    </div>
+    <div class="pmeta">HP ${item.hp} ・ 能量骰 ×${item.dice}</div>
+  `;
+  btn.onclick = () => selectPokemon(idx);
+  grid.appendChild(btn);
+});
+
+function onResize() {
+  const w = stageWrap.clientWidth || window.innerWidth;
+  const h = stageWrap.clientHeight || window.innerHeight;
+  camera.aspect = w / Math.max(h, 1);
+  camera.updateProjectionMatrix();
+  renderer.setSize(w, h, false);
+}
+window.addEventListener('resize', onResize);
+onResize();
+
+let lastTime = performance.now();
+function animate(now) {
+  requestAnimationFrame(animate);
+  const dt = Math.min((now - lastTime) / 1000, 0.05);
+  lastTime = now;
+
+  if (currentPivot) {
+    if (rollAnim) {
+      rollAnim.t += dt;
+      const p = Math.min(rollAnim.t / rollAnim.dur, 1.0);
+      const ease = 1 - Math.pow(1 - p, 3);
+      currentPivot.position.y = Math.abs(Math.sin(p * Math.PI * 2.5)) * (1 - p) * 1.15;
+      currentPivot.rotation.x = THREE.MathUtils.lerp(rollAnim.startRot.x, rollAnim.targetRot.x, ease);
+      currentPivot.rotation.y = THREE.MathUtils.lerp(rollAnim.startRot.y, rollAnim.targetRot.y, ease);
+      currentPivot.rotation.z = THREE.MathUtils.lerp(rollAnim.startRot.z, rollAnim.targetRot.z, ease);
+      shadowDisc.scale.setScalar(1.0 - currentPivot.position.y * 0.35);
+      if (p >= 1.0) {
+        currentPivot.position.y = 0;
+        currentPivot.rotation.copy(rollAnim.finalRot);
+        shadowDisc.scale.setScalar(1.0);
+        const item = window.POKE_MANIFEST[currentIndex];
+        document.getElementById('posture-toast').textContent = `🎯 ${item.name} 擲出姿態：【${rollAnim.label}】`;
+        rollAnim = null;
+      }
+    } else if (autoSpin) {
+      currentPivot.rotation.y += dt * 0.75;
+    }
+  }
+
+  controls.update();
+  renderer.render(scene, camera);
+}
+
+selectPokemon(3);
+requestAnimationFrame(animate);
+</script>
+</body>
+</html>
