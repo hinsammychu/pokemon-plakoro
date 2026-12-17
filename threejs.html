@@ -500,8 +500,12 @@ async function selectPokemon(idx) {
 
   const outlineHex = new THREE.Color(item.mold_hex).multiplyScalar(0.24);
 
+  const meshes = [];
   root.traverse((child) => {
-    if (!child.isMesh) return;
+    if (child.isMesh) meshes.push(child);
+  });
+
+  for (const child of meshes) {
     const geo = child.geometry;
     totalVerts += geo.attributes.position.count;
     totalTris += geo.index ? (geo.index.count / 3) : (geo.attributes.position.count / 3);
@@ -556,7 +560,7 @@ async function selectPokemon(idx) {
     wireMesh.visible = (renderMode === 2);
     child.add(wireMesh);
     wireMeshes.push(wireMesh);
-  });
+  }
 
   // Scale figurine neatly onto pedestal
   root.scale.setScalar(1.05);
